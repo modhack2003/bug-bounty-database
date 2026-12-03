@@ -12,6 +12,14 @@
 * { box-sizing: border-box; }
 body { width: min(90%, 1320px); margin: auto; }
 a { color: inherit; text-underline-offset: .24em; }
+a[href^="https"]::after {
+  content: "";
+  display: inline-block;
+  width: .74em;
+  height: .74em;
+  margin-left: .28em;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23172c29' stroke-width='1.5'%3E%3Cpath d='M2 10l8-8M3 2h7v7'/%3E%3C/svg%3E");
+}
 a:hover { color: var(--rust); }
 :focus-visible { outline: 3px solid #aa482d; outline-offset: 4px; }
 .mast, .dateline, footer, figcaption, footer nav, .brand { display: flex; align-items: center; }
