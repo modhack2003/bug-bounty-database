@@ -39,7 +39,31 @@ python3 catalog.py search --name Mozilla --evidence official_policy_available --
 
 Requires [Python 3.9+](https://www.python.org/downloads/). On Windows, use `py -3`. You can also [download the ZIP](https://github.com/modhack2003/scopefold/archive/refs/heads/main.zip), extract it, and run the query from the folder containing `catalog.py`.
 
-## Inside the catalog
+## How an agent reads the catalog
+
+On startup, your MCP client launches `catalog_mcp.py` over stdio. The server unpacks the bundled snapshot once and opens SQLite read-only. The client discovers the tools, then uses one to answer your question.
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/modhack2003/scopefold/main/assets/workflow-mobile.gif">
+  <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/modhack2003/scopefold/main/assets/workflow-mobile.png">
+  <source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/modhack2003/scopefold/main/assets/workflow.gif">
+  <img src="assets/workflow.png" width="100%" alt="A researcher asks how many Bugcrowd listings there are. The agent calls catalog_count with the Bugcrowd filter. Scopefold queries SQLite read-only and returns a total of 519. The agent reports that count.">
+</picture>
+
+<details>
+<summary><strong>Follow a different request</strong></summary>
+
+| Ask the agent | MCP tool | Where the answer comes from |
+| --- | --- | --- |
+| When was this snapshot taken? | `catalog_status` | SQLite snapshot metadata |
+| Which filters can I use? | `catalog_filter_options` | Filter definitions built into the catalog |
+| How many listings match these filters? | `catalog_count` | A filtered count in SQLite |
+| What policy is recorded for this program? | `review_program_policy` | The record for that exact name or ID, with source references when available |
+
+</details>
+
+<details>
+<summary><strong>See the data sources and CLI path</strong></summary>
 
 ```mermaid
 flowchart TD
@@ -51,6 +75,8 @@ flowchart TD
     CLI --> R["Matching records as JSON"]
     MCP --> P["Coverage counts and named policy reviews"]
 ```
+
+</details>
 
 | What you need | Where to go |
 | --- | --- |
