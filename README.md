@@ -36,7 +36,7 @@ python3 catalog.py show independent:mozilla-client
 | Snapshot date and field coverage | `python3 catalog.py stats` |
 | Directory and policy sources | `python3 catalog.py sources` |
 
-Filters combine. For more options, run `python3 catalog.py search --help`. Each search returns `total`, `programs`, and `next_offset`. Pass the returned offset with `--offset` to read the next page. A value of `null` marks the end.
+Filters combine. Use the [36-filter reference](docs/catalog-filters.md) or run `python3 catalog.py filters`. Each search returns `total`, `programs`, and `next_offset`. Pass the returned offset with `--offset` to read the next page. A value of `null` marks the end.
 
 ## Use the catalog from an MCP client
 

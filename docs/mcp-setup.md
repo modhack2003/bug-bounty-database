@@ -107,6 +107,8 @@ Pentestcode, Decepticon, ARTEX, and Harmas have no validated client-specific rec
 
 ## 3. Verify from your client
 
+For aggregate counts by policy and scope criteria, use `catalog_filter_options` and `catalog_count`. [Catalog filter reference](catalog-filters.md)
+
 Ask the client to call `catalog_status` and show its snapshot date and record count. Then try:
 
 > Use `review_program_policy` for `independent:mozilla-client`. Show the official policy link, evidence level, and review date.

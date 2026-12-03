@@ -10,10 +10,11 @@ from tempfile import TemporaryDirectory
 from typing import Annotated
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import Field, StrictBool, StrictInt, StrictStr
 
-from catalog import DEFAULT_DATABASE, open_catalog
+from catalog import DEFAULT_DATABASE, count_matches, filter_options, open_catalog
 
 
 def create_server(database: Path) -> MCPServer:
@@ -31,6 +32,22 @@ def create_server(database: Path) -> MCPServer:
                               'program_count', 'upgrade_coverage')
             """)
             return {row["key"]: json.loads(row["value"]) for row in rows}
+
+    @server.tool(annotations=read_only)
+    def catalog_filter_options() -> dict:
+        """List the names, types, and meanings of available catalog filters."""
+        return {"filters": filter_options()}
+
+    @server.tool(annotations=read_only)
+    def catalog_count(
+        filters: Annotated[dict[str, StrictStr | StrictInt | StrictBool], Field(max_length=40)],
+    ) -> dict:
+        """Count matching records for planning. Returns a total without individual program records."""
+        with open_catalog(database) as conn:
+            try:
+                return {"total": count_matches(conn, filters)}
+            except ValueError as error:
+                raise ToolError(str(error)) from error
 
     @server.tool(annotations=read_only)
     def review_program_policy(

@@ -3,12 +3,14 @@
 
 import argparse
 from contextlib import closing, contextmanager
+from datetime import date
 import gzip
 import json
 import shutil
 import sqlite3
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import NamedTuple
 
 DEFAULT_DATABASE = Path(__file__).resolve().parent / 'data' / 'catalog.sqlite3.gz'
 SCHEMA = """
@@ -57,6 +59,89 @@ TAGS = {
     'language': ('policy', 'languages'),
     'publisher_country': ('publisher_country_hints',),
 }
+
+
+class Filter(NamedTuple):
+    expression: str
+    operator: str
+    kind: str
+    help: str
+
+
+def record_field(path):
+    return f"json_extract(p.record, '$.{path}')"
+
+
+def date_field(path):
+    return f"substr({record_field(path)}, 1, 10)"
+
+
+FILTERS = {
+    **{key: Filter(f'p.{column}', '=', 'text', f'Match the catalog {key.replace("_", " ")}')
+       for key, column in FACETS.items()},
+    'industry': Filter(record_field('industry'), '=', 'text', 'Published industry label'),
+    'disclosure': Filter(record_field('policy.disclosure'), '=', 'text', 'Disclosure policy label'),
+    'reporting_channel': Filter(record_field('reporting.channel'), '=', 'text', 'Reporting channel label'),
+    'scope_summary_status': Filter(record_field('scope.summary_status'), '=', 'text', 'Scope summary evidence status'),
+    'account_documented': Filter(record_field('selection.account_access_documented'), '=', 'bool', 'Documented account access method'),
+    'official_reward': Filter(record_field('selection.reward_confirmed_by_official_listing_or_policy'), '=', 'bool', 'Monetary reward indicated by an official source'),
+    'offers_swag': Filter(record_field('platform_metadata.offers_swag'), '=', 'bool', 'Published swag indicator'),
+    'bounty_splitting': Filter(record_field('platform_metadata.allows_bounty_splitting'), '=', 'bool', 'Published bounty splitting indicator'),
+    'triage_active': Filter(record_field('platform_metadata.triage_active'), '=', 'bool', 'Published active triage indicator'),
+    'policy_reviewed_after': Filter(date_field('policy.review.checked_at'), '>=', 'date', 'Policy checked on or after this date'),
+    'policy_reviewed_before': Filter(date_field('policy.review.checked_at'), '<=', 'date', 'Policy checked on or before this date'),
+    'policy_published_after': Filter(date_field('policy.review.published_at'), '>=', 'date', 'Policy published on or after this date'),
+    'policy_published_before': Filter(date_field('policy.review.published_at'), '<=', 'date', 'Policy published on or before this date'),
+    'scope_checked_after': Filter(date_field('scope.source_checked_at'), '>=', 'date', 'Scope source checked on or after this date'),
+    'scope_checked_before': Filter(date_field('scope.source_checked_at'), '<=', 'date', 'Scope source checked on or before this date'),
+    'min_scope_entries': Filter(record_field('scope.in_scope_count'), '>=', 'integer', 'Minimum number of published in-scope rows'),
+    'max_scope_entries': Filter(record_field('scope.in_scope_count'), '<=', 'integer', 'Maximum number of published in-scope rows'),
+    'min_excluded_entries': Filter(record_field('scope.out_of_scope_count'), '>=', 'integer', 'Minimum number of published out-of-scope rows'),
+    'max_excluded_entries': Filter(record_field('scope.out_of_scope_count'), '<=', 'integer', 'Maximum number of published out-of-scope rows'),
+    'min_response_efficiency': Filter(record_field('platform_metadata.response_efficiency_percent'), '>=', 'percent', 'Minimum published response efficiency percentage'),
+    'min_bounty': Filter('p.reward_max', '>=', 'integer', 'Minimum listed maximum payout in the selected currency'),
+    'max_bounty': Filter('p.reward_max', '<=', 'integer', 'Maximum listed maximum payout in the selected currency'),
+    'reward_currency': Filter('p.reward_currency', '=', 'currency', 'Listed three-letter payout currency'),
+}
+
+
+def filter_value(value, kind):
+    if kind == 'bool':
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value.lower() in {'true', 'false'}:
+            return value.lower() == 'true'
+        raise ValueError('Expected true or false')
+    if kind in {'integer', 'percent'}:
+        if type(value) is int or isinstance(value, str) and value.isascii() and value.isdecimal():
+            value = int(value)
+            limit = 100 if kind == 'percent' else 2**63 - 1
+            if 0 <= value <= limit:
+                return value
+        raise ValueError(f'Expected an integer from 0 to {100 if kind == "percent" else 2**63 - 1}')
+    if not isinstance(value, str) or not value.strip() or len(value) > 200:
+        raise ValueError('Expected text up to 200 characters')
+    value = value.strip()
+    if kind == 'date':
+        if len(value) != 10 or date.fromisoformat(value).isoformat() != value:
+            raise ValueError('Expected YYYY-MM-DD')
+    if kind == 'currency':
+        if len(value) != 3 or not value.isascii() or not value.isalpha():
+            raise ValueError('Expected a three-letter currency code')
+        value = value.upper()
+    return value
+
+
+def filter_options():
+    options = {
+        key: {'type': spec.kind, 'operator': spec.operator, 'description': spec.help}
+        for key, spec in FILTERS.items()
+    }
+    options.update({
+        key: {'type': 'text', 'operator': 'contains', 'description': f'Catalog {key.replace("_", " ")} tag'}
+        for key in TAGS
+    })
+    return options
 
 
 def compact(value):
@@ -125,27 +210,44 @@ def open_catalog(path):
         yield conn
 
 
-def search(conn, options):
+def filter_query(filters):
     conditions = []
     params = []
-    if options.name:
-        conditions.append('instr(lower(p.name), lower(?)) > 0')
-        params.append(options.name)
-    for option, column in FACETS.items():
-        value = getattr(options, option)
-        if value is not None:
-            conditions.append(f'p.{column} = ?')
+    for key, value in filters.items():
+        spec = FILTERS.get(key)
+        if spec:
+            value = filter_value(value, spec.kind)
+            conditions.append(f'{spec.expression} {spec.operator} ?')
             params.append(value)
-    if options.min_bounty is not None:
-        conditions.append('p.reward_max >= ? AND p.reward_currency = ?')
-        params.extend((options.min_bounty, options.currency.upper()))
-    for facet in TAGS:
-        value = getattr(options, facet)
-        if value is not None:
+        elif key in TAGS:
+            value = filter_value(value, 'text')
             conditions.append(
                 'EXISTS (SELECT 1 FROM tag AS t WHERE t.program_id = p.id AND t.facet = ? AND t.value = ?)'
             )
-            params.extend((facet, value.upper() if facet == 'publisher_country' else value))
+            params.extend((key, value.upper() if key == 'publisher_country' else value))
+        else:
+            raise ValueError(f'Unknown catalog filter {key!r}')
+    if {'min_bounty', 'max_bounty'} & filters.keys() and 'reward_currency' not in filters:
+        conditions.append('p.reward_currency = ?')
+        params.append('USD')
+    return conditions, params
+
+
+def count_matches(conn, filters):
+    conditions, params = filter_query(filters)
+    where = ' AND '.join(conditions) if conditions else '1'
+    return conn.execute(f'SELECT count(*) FROM program AS p WHERE {where}', params).fetchone()[0]
+
+
+def search(conn, options):
+    filters = {key: getattr(options, key, None) for key in (*FILTERS, *TAGS)}
+    filters = {key: value for key, value in filters.items() if value is not None}
+    if {'min_bounty', 'max_bounty'} & filters.keys():
+        filters.setdefault('reward_currency', options.currency)
+    conditions, params = filter_query(filters)
+    if options.name:
+        conditions.append('instr(lower(p.name), lower(?)) > 0')
+        params.append(options.name)
     where = ' AND '.join(conditions) if conditions else '1'
     total = conn.execute(f'SELECT count(*) FROM program AS p WHERE {where}', params).fetchone()[0]
     rows = conn.execute(
@@ -183,19 +285,22 @@ def main():
     importer.add_argument('source', type=Path)
     commands.add_parser('stats', help='Show snapshot dates, counts and coverage')
     commands.add_parser('sources', help='Show source URLs and provenance')
+    commands.add_parser('filters', help='Show the available catalog filters')
     show = commands.add_parser('show', help='Read the full catalog record by ID')
     show.add_argument('id')
     filters = commands.add_parser('search', help='Return a page of matching program summaries')
-    for facet in (*FACETS, *TAGS):
-        filters.add_argument('--' + facet.replace('_', '-'))
+    for key, spec in filter_options().items():
+        filters.add_argument('--' + key.replace('_', '-'), help=spec['description'])
     filters.add_argument('--name')
-    filters.add_argument('--min-bounty', type=nonnegative)
-    filters.add_argument('--currency', default='USD')
+    filters.add_argument('--currency', default='USD', help='Payout threshold currency (default: USD)')
     filters.add_argument('--limit', type=bounded, default=20)
     filters.add_argument('--offset', type=nonnegative, default=0)
     args = parser.parse_args()
 
     try:
+        if args.command == 'filters':
+            print(json.dumps(filter_options(), ensure_ascii=False, indent=2))
+            return
         if args.command == 'build':
             build(args.source, args.database)
             return

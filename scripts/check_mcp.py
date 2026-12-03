@@ -30,13 +30,25 @@ async def check(server_python: str) -> None:
             async with ClientSession(reader, writer) as session:
                 await session.initialize()
                 tools = {tool.name: tool for tool in (await session.list_tools()).tools}
-                assert set(tools) == {"catalog_status", "review_program_policy"}
+                assert set(tools) == {
+                    "catalog_status", "catalog_filter_options", "catalog_count", "review_program_policy",
+                }
                 assert all(tool.annotations.model_dump(by_alias=True)["readOnlyHint"]
                            for tool in tools.values())
 
                 status = payload(await session.call_tool("catalog_status"))
                 assert isinstance(status["program_count"], int) and status["program_count"] > 0
                 assert status["captured_at"]
+
+                options = payload(await session.call_tool("catalog_filter_options"))
+                assert len(options["filters"]) >= 35
+                matches = payload(await session.call_tool("catalog_count", {"filters": {
+                    "platform": "bugcrowd", "policy_published_after": "2026-01-01",
+                    "min_scope_entries": 1, "account_documented": False,
+                }}))
+                assert set(matches) == {"total"} and matches["total"] > 0
+                rejected = await session.call_tool("catalog_count", {"filters": {"name": "mozilla"}})
+                assert rejected.model_dump(by_alias=True)["isError"]
 
                 policy = payload(await session.call_tool("review_program_policy", {
                     "program": "independent:mozilla-client",

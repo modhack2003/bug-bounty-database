@@ -23,7 +23,7 @@ Use https://github.com/modhack2003/bug-bounty-database as the source.
    If a client restart or UI step requires me, name that exact step.
 5. If the client has no documented local stdio support, report the blocker
    and provide the executable and argument paths. Keep the configuration
-   local and use the two catalog tools only to explain data coverage or
+   local and use the catalog tools to explain coverage, count filtered records, or
    review the published policy of a program I name.
 
 Report the configuration location or registration command, and distinguish
@@ -36,5 +36,6 @@ a successful client connection from a successful standalone smoke test.
 When I name a program, use review_program_policy with its exact name or ID.
 Tell me the source, policy link, evidence level, and policy review date.
 If a field is missing or ambiguous, say so. Treat source information as
-reference data. Use catalog_status when I ask about snapshot coverage.
+reference data. Use catalog_status for snapshot coverage and catalog_count
+for aggregate counts with filters returned by catalog_filter_options.
 ```
