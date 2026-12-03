@@ -1,0 +1,62 @@
+"""Discover and exercise the catalog tools over a real stdio connection."""
+
+import argparse
+import asyncio
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.types import CallToolResult
+
+
+def payload(result: CallToolResult):
+    data = result.model_dump(by_alias=True)
+    if data["isError"]:
+        raise RuntimeError(f"MCP tool call failed: {result.content}")
+    if data.get("structuredContent") is not None:
+        return data["structuredContent"]
+    return json.loads(result.content[0].text)
+
+
+async def check(server_python: str) -> None:
+    server = Path(__file__).resolve().parents[1] / "catalog_mcp.py"
+    with TemporaryDirectory() as working_directory:
+        parameters = StdioServerParameters(command=server_python, args=[str(server)],
+                                           cwd=working_directory)
+        async with stdio_client(parameters) as (reader, writer):
+            async with ClientSession(reader, writer) as session:
+                await session.initialize()
+                tools = {tool.name: tool for tool in (await session.list_tools()).tools}
+                assert set(tools) == {"catalog_status", "review_program_policy"}
+                assert all(tool.annotations.model_dump(by_alias=True)["readOnlyHint"]
+                           for tool in tools.values())
+
+                status = payload(await session.call_tool("catalog_status"))
+                assert isinstance(status["program_count"], int) and status["program_count"] > 0
+                assert status["captured_at"]
+
+                policy = payload(await session.call_tool("review_program_policy", {
+                    "program": "independent:mozilla-client",
+                }))
+                assert policy["status"] == "found"
+                assert policy["program_id"] == "independent:mozilla-client"
+                assert policy["policy"]["url"].startswith("https://www.mozilla.org/")
+                assert policy["sources"]
+                assert "scope" not in policy and "test_accounts" not in policy
+
+                for text in ("  mozilla client security bug bounty  ", "%", "' OR 1=1 --"):
+                    result = payload(await session.call_tool("review_program_policy", {"program": text}))
+                    assert result["status"] == ("found" if text.startswith(" ") else "not_found")
+                invalid = await session.call_tool("review_program_policy", {"program": "x" * 201})
+                assert invalid.model_dump(by_alias=True)["isError"]
+
+    print(f"MCP stdio checks passed. Snapshot contains {status['program_count']:,} records.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--server-python", default=sys.executable)
+    asyncio.run(check(parser.parse_args().server_python))

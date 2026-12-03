@@ -1,0 +1,26 @@
+# Catalog MCP architecture
+
+The MCP runs on the same machine as the MCP host and reads the existing SQLite snapshot. It gives a researcher the provenance and policy notes for a program they already have in mind. It also reports aggregate snapshot coverage.
+
+```mermaid
+flowchart LR
+    Host["MCP client"] -->|"stdio"| Server["Catalog MCP"]
+    Server -->|"fixed parameterized queries"| DB["SQLite snapshot (read-only)"]
+    Server -->|"policy review and coverage"| Host
+```
+
+| Tool | Input | Result |
+| --- | --- | --- |
+| `catalog_status` | None | Snapshot timestamp, schema version, record count, and coverage by source |
+| `review_program_policy` | Exact program name or catalog ID | One program's policy link, evidence and review date, disclosure and safe-harbor notes, and source references |
+
+## Runtime and data
+
+- The existing catalog is the source of truth. The MCP accepts the bundled compressed database or a local override chosen at process startup. It expands a gzip snapshot once into a private temporary directory, then uses read-only SQLite connections.
+- Policy lookup uses literal, case-insensitive equality. Ambiguity returns a message asking for the exact catalog ID. Each response contains a fixed set of fields for review. Source and program URLs are reference links.
+- Clients start the server directly over MCP stdio. The process accepts two fixed operations and has no network listener, target-discovery interface, arbitrary SQL interface, or write path to the source database. The CLI continues to handle snapshot builds separately.
+- Snapshot changes take effect on server restart. Dates in results describe the stored snapshot and the source review. The program's published policy supplies the current terms.
+
+## Verification
+
+A local protocol smoke test starts the server from a different working directory, calls both tools, and checks missing and literal-only lookups. Release checks run against the bundled catalog.

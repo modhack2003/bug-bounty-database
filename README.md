@@ -38,6 +38,12 @@ python3 catalog.py show independent:mozilla-client
 
 Filters combine. For more options, run `python3 catalog.py search --help`. Each search returns `total`, `programs`, and `next_offset`. Pass the returned offset with `--offset` to read the next page. A value of `null` marks the end.
 
+## Use the catalog from an MCP client
+
+The local MCP server provides snapshot coverage and policy review for a named program. It uses the bundled SQLite database over stdio.
+
+[Setup by client](docs/mcp-setup.md) · [Architecture](docs/mcp-architecture.md) · [Installation prompt](docs/mcp-setup-prompt.md)
+
 ## Reading a result
 
 - **Rewards** — `reward_max` is the listed maximum in `reward_currency`. An individual finding’s payout depends on the program and its rules.
