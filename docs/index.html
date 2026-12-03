@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172c29">
+  <title>Scopefold · Catalog coverage</title>
+  <meta name="description" content="Explore 3,886 public bug bounty and disclosure records, one dot at a time.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='6' fill='%23172c29'/%3E%3Cpath d='m5 23 10-12 11 13 9-10-9 17-11-13z' fill='%23ff7952'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="scopefold.css">
+  <script src="scopefold.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="./" aria-label="Scopefold home"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m2 23 11-15 13 16 12-15-12 24-13-17z"/></svg>Scopefold</a>
+    <a href="https://github.com/modhack2003/bug-bounty-database">GitHub repository ↗</a>
+  </header>
+  <main>
+    <div class="dateline"><span>Public bug bounty catalog</span><time datetime="2026-12-03">03 Dec 2026</time></div>
+    <h1>Catalog coverage<span>.</span></h1>
+    <div class="spread">
+      <section class="controls" aria-label="Coverage selection">
+        <fieldset><legend>Show records with</legend>
+          <label><input type="radio" name="metric" value="all" checked><span>Any listing</span></label>
+          <label><input type="radio" name="metric" value="policy"><span>Official policy or overview</span></label>
+          <label><input type="radio" name="metric" value="scope"><span>Structured scope summary</span></label>
+        </fieldset>
+        <p class="count" aria-live="polite"><strong id="total">3,886</strong><span>of 3,886 records</span></p>
+        <table aria-label="Highlighted records by source">
+          <thead><tr><th scope="col">Source</th><th scope="col">Records</th></tr></thead>
+          <tbody>
+            <tr data-source="HackerOne" data-all="450" data-policy="450" data-scope="430"><th scope="row"><i class="h"></i>HackerOne</th><td>450</td></tr>
+            <tr data-source="Bugcrowd" data-all="519" data-policy="506" data-scope="506"><th scope="row"><i class="b"></i>Bugcrowd</th><td>519</td></tr>
+            <tr data-source="Independent" data-all="2917" data-policy="30" data-scope="0"><th scope="row"><i class="i"></i>Independent</th><td>2,917</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <figure>
+        <div class="plate"><canvas aria-label="Folded dot diagram of the records counted in the adjacent table" role="img"></canvas></div>
+        <figcaption><span>One dot = one catalog record</span><label for="fold">Fold <input id="fold" type="range" min="0" max="100" value="85" aria-label="Fold depth"></label></figcaption>
+      </figure>
+    </div>
+    <noscript>Enable JavaScript to switch measures and adjust the fold. The table shows all listings.</noscript>
+  </main>
+  <footer><span>Snapshot from the SQLite catalog</span><nav aria-label="Documentation"><a href="https://github.com/modhack2003/bug-bounty-database/blob/main/docs/catalog-filters.md">Filter reference ↗</a><a href="https://github.com/modhack2003/bug-bounty-database/blob/main/docs/mcp-setup.md">MCP setup ↗</a></nav></footer>
+</body>
+</html>
