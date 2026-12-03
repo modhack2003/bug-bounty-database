@@ -1,4 +1,13 @@
-<h1><img src="assets/scopefold-cover.svg" width="100%" alt="Scopefold — the public bug bounty catalog. 3,886 records across HackerOne, Bugcrowd and independent directories."></h1>
+<h1>
+  <a href="https://modhack2003.github.io/bug-bounty-database/">
+    <picture>
+      <source media="(max-width: 640px) and (prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/modhack2003/bug-bounty-database/main/assets/scopefold-mobile.gif">
+      <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/modhack2003/bug-bounty-database/main/assets/scopefold-mobile.png">
+      <source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/modhack2003/bug-bounty-database/main/assets/scopefold-wide.gif">
+      <img src="assets/scopefold-cover.svg" width="100%" alt="Explore Scopefold, the public bug bounty catalog. 3,886 records from HackerOne, Bugcrowd and independent directories.">
+    </picture>
+  </a>
+</h1>
 
 One dot per record. Explore the December 2026 snapshot, compare 36 policy filters, or take the SQLite catalog offline.
 
