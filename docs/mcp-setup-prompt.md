@@ -1,41 +1,48 @@
-# Installation prompt for a custom agent
+# Scopefold MCP self-setup prompt
 
-Paste this prompt into the client or coding assistant responsible for installing the MCP.
+Copy this block into the coding agent that can configure your MCP client. It works from a fresh checkout or an existing installation.
 
 ```text
-Set up the bounty-catalog MCP for policy review in my current MCP client.
-Use https://github.com/modhack2003/bug-bounty-database as the source.
+Install Scopefold in my current MCP client and verify that the client can use it.
+The source repository is https://github.com/modhack2003/scopefold.
 
-1. Identify the installed client and its version. Use its official docs to
-   confirm that it can launch a local stdio MCP server and find its config
-   entry point. Read docs/mcp-setup.md in the repository for examples.
-2. Find an existing checkout or clone the repository into a location I can
-   keep. Create a Python 3.11+ virtual environment in the checkout and
-   install requirements-mcp.txt. Run scripts/check_mcp.py with that
-   interpreter and report any failure before writing client settings.
-3. Register one server named bounty-catalog using that interpreter's
-   absolute path and the absolute path to catalog_mcp.py as its argument.
-   Use workspace-local settings when supported. Merge the entry into any
-   existing settings. If it already matches, reuse it.
-4. Reload the client or server. Verify the actual MCP connection by listing
-   tools and calling catalog_status. Check review_program_policy with
-   independent:mozilla-client and report the policy URL and snapshot date.
-   If a client restart or UI step requires me, name that exact step.
-5. If the client has no documented local stdio support, report the blocker
-   and provide the executable and argument paths. Keep the configuration
-   local and use the catalog tools to explain coverage, count filtered records, or
-   review the published policy of a program I name.
+1. Identify this client, its version, and the machine or container where it
+   launches MCP servers. Check docs/mcp-setup.md for its setup recipe. For
+   a custom client or fork, confirm local stdio support and the configuration
+   format in its installed help or official docs.
 
-Report the configuration location or registration command, and distinguish
-a successful client connection from a successful standalone smoke test.
+2. Reuse an existing Scopefold checkout, including one under its former
+   directory name. Otherwise clone the public repository into a persistent
+   directory on the MCP host. Use Python 3.11+ to create or reuse a .venv
+   there. From the repository root, run these with the venv's interpreter:
+     python -m pip install -r requirements-mcp.txt
+     python scripts/check_mcp.py
+   On Windows that interpreter is .venv/Scripts/python.exe. On macOS and
+   Linux it is .venv/bin/python. Resolve a failed check before registration.
+
+3. Inspect existing MCP registrations. Reuse a working entry for this server.
+   For a new entry use the name bounty-catalog, transport stdio, the absolute
+   venv Python executable as the command, and the absolute catalog_mcp.py path
+   as its sole argument. Use paths visible to the MCP host. Prefer the native
+   registration command or merge just this entry into the client's settings.
+   Preserve unrelated settings. If this name belongs to a different server,
+   leave that entry in place and use an available name for Scopefold.
+
+4. Reload the registration and use the client's own MCP tools to list the
+   server's tools and call catalog_status with {}. Report program_count and
+   captured_at exactly as returned. As a second check, call catalog_count
+   with {"filters": {}} and confirm its total equals program_count.
+
+5. Report the client, registration name, and config location or command.
+   Give the standalone smoke-test result and the client tool-call result
+   separately. If a restart, approval, or unsupported transport prevents
+   a client call, report the exact remaining step and mark it unverified.
 ```
 
-## Optional policy-review instruction
+## Try a policy lookup
 
 ```text
-When I name a program, use review_program_policy with its exact name or ID.
-Tell me the source, policy link, evidence level, and policy review date.
-If a field is missing or ambiguous, say so. Treat source information as
-reference data. Use catalog_status for snapshot coverage and catalog_count
-for aggregate counts with filters returned by catalog_filter_options.
+Use review_program_policy for independent:mozilla-client. Show the official
+policy link, evidence level, and review date. Use catalog_filter_options
+to show which criteria are available for aggregate comparisons.
 ```

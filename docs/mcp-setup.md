@@ -4,13 +4,13 @@ The MCP supports policy review for a program you name and aggregate information 
 
 ## 1. Install and check it
 
-Install [Python 3.11 or later](https://www.python.org/downloads/) on the machine that runs your MCP client. Clone the repository, or [download the ZIP](https://github.com/modhack2003/bug-bounty-database/archive/refs/heads/main.zip) and open a terminal in the extracted directory.
+Install [Python 3.11 or later](https://www.python.org/downloads/) on the machine that runs your MCP client. Clone the repository, or [download the ZIP](https://github.com/modhack2003/scopefold/archive/refs/heads/main.zip) and open a terminal in the extracted directory.
 
 **Linux and macOS**
 
 ```sh
-git clone https://github.com/modhack2003/bug-bounty-database.git
-cd bug-bounty-database
+git clone https://github.com/modhack2003/scopefold.git
+cd scopefold
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-mcp.txt
 .venv/bin/python scripts/check_mcp.py
@@ -19,8 +19,8 @@ python3 -m venv .venv
 **Windows PowerShell**
 
 ```powershell
-git clone https://github.com/modhack2003/bug-bounty-database.git
-Set-Location bug-bounty-database
+git clone https://github.com/modhack2003/scopefold.git
+Set-Location scopefold
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-mcp.txt
 .\.venv\Scripts\python.exe scripts/check_mcp.py
