@@ -1,31 +1,64 @@
 # Public Bug Bounty Database
 
-A portable SQLite snapshot of **3,886** public bug bounty and vulnerability disclosure records from HackerOne, Bugcrowd, and independent program directories. The compressed snapshot is roughly **750 KiB** and queries return small pages of JSON.
+Search public bug bounty and vulnerability disclosure programs from your terminal. The catalog runs offline and returns JSON. Each result links to the program policy and scope so you can check the current terms.
 
-## Query the catalog
+[Quick start](#quick-start) · [Search examples](#search-examples) · [Download the database](https://raw.githubusercontent.com/modhack2003/bug-bounty-database/main/data/catalog.sqlite3.gz) · [View the Python CLI](catalog.py)
 
-Use Python 3.9 or later. The tool uses the standard library and reads the bundled snapshot locally.
+![Snapshot from 3 December 2026. Of 3,886 records, 450 are from HackerOne, 519 from Bugcrowd, and 2,917 from independent directories.](assets/catalog-coverage.svg)
 
-```sh
-python3 catalog.py stats
-python3 catalog.py search --reward monetary --evidence official_policy_available --limit 10
-python3 catalog.py search --platform bugcrowd --reward monetary --scope mobile --min-bounty 1000 --limit 10
-python3 catalog.py search --help
-```
+## Quick start
 
-Use `next_offset` from the response with `--offset` for the next page. To inspect one record, pass its returned `id` to `python3 catalog.py show`. The full record includes policy markers, scope breakdowns, rewards, account requirements, and source references. The `sources` command lists the catalog's source references and provenance.
+You need [Python 3.9 or later](https://www.python.org/downloads/). The repository includes the compressed SQLite database and the query tool. Python’s standard library handles the rest.
 
-## Review a shortlist
-
-Official links provide the current program policy, exact assets and exclusions, and any applicable account access instructions. Scope counts describe published rows. The `evidence_level` field distinguishes owner or platform evidence from community-directory candidates. Review policies before deciding whether and how to participate.
-
-## Refresh the snapshot
-
-Rebuild the indexed database from a newer compatible catalog JSON.
+**With Git**, clone the repository and run your first search.
 
 ```sh
-python3 catalog.py build /path/to/Public_Bug_Bounty_Database.json
-python3 catalog.py stats
+git clone https://github.com/modhack2003/bug-bounty-database.git
+cd bug-bounty-database
+python3 catalog.py search --name Mozilla --evidence official_policy_available --limit 1
 ```
 
-The snapshot records the original capture and update dates. For direct SQL access, decompress `data/catalog.sqlite3.gz` and open the SQLite file.
+**With a ZIP**, [download the repository](https://github.com/modhack2003/bug-bounty-database/archive/refs/heads/main.zip), extract it, and open a terminal in the folder containing `catalog.py`. Run the same search there. On Windows, use `py -3` in place of `python3`.
+
+The example returns `independent:mozilla-client` in this snapshot. Use that ID to open the full record, including reward information, policy notes, account requirements, and sources.
+
+```sh
+python3 catalog.py show independent:mozilla-client
+```
+
+## Search examples
+
+| To find | Run |
+| --- | --- |
+| Paid programs with an official policy available | `python3 catalog.py search --reward monetary --evidence official_policy_available --limit 10` |
+| Bugcrowd mobile programs with a listed maximum of at least USD 1,000 | `python3 catalog.py search --platform bugcrowd --scope mobile --min-bounty 1000 --currency USD` |
+| Programs on HackerOne with documented self-registration | `python3 catalog.py search --platform hackerone --account self_registration` |
+| Snapshot date and field coverage | `python3 catalog.py stats` |
+| Directory and policy sources | `python3 catalog.py sources` |
+
+Filters combine. For more options, run `python3 catalog.py search --help`. Each search returns `total`, `programs`, and `next_offset`. Pass the returned offset with `--offset` to read the next page. A value of `null` marks the end.
+
+## Reading a result
+
+- **Rewards** — `reward_max` is the listed maximum in `reward_currency`. An individual finding’s payout depends on the program and its rules.
+- **Evidence** — `official_policy_available` means an official brief or owner overview was reviewed. A `community_candidate` still needs confirmation from the owner.
+- **Scope and accounts** — Scope counts describe published entries. Check `scope_url` for the exact assets and exclusions. An `unknown` account mode means the catalog has no documented access method.
+
+<details>
+<summary><strong>Open the database in SQLite</strong></summary>
+
+The bundled [SQLite snapshot](data/catalog.sqlite3.gz) is about 750 KiB compressed. The Python CLI opens it automatically. For a SQL editor, extract `catalog.sqlite3.gz` with a gzip-compatible utility, then open `catalog.sqlite3`. The `program` table contains the searchable fields and full JSON records, `tag` stores filters, and `metadata` holds the snapshot details.
+
+</details>
+
+<details>
+<summary><strong>Build from a newer JSON snapshot</strong></summary>
+
+Given a compatible catalog JSON, build a separate copy and inspect its coverage before replacing your working snapshot.
+
+```sh
+python3 catalog.py --database updated.sqlite3.gz build Public_Bug_Bounty_Database.json
+python3 catalog.py --database updated.sqlite3.gz stats
+```
+
+</details>
