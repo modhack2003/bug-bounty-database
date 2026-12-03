@@ -1,6 +1,6 @@
 # Set up the catalog MCP
 
-The MCP supports policy review for a program you name and aggregate information about the local snapshot. Start with the [architecture](mcp-architecture.md) or give your setup assistant the [installation prompt](mcp-setup-prompt.md).
+The MCP supports policy review for a program you name and aggregate information about the local snapshot. Start with the [architecture](mcp-architecture.md) or give your setup assistant the [prompt for your client](../README.md#let-your-ai-agent-set-up-the-mcp).
 
 ## 1. Install and check it
 
@@ -70,21 +70,14 @@ Merge the following entry into the client's existing `mcpServers` object. Keep t
 
 ### OpenCode
 
-Merge this entry into the `mcp` object in your `opencode.json`.
+From the project that uses OpenCode, substitute the absolute interpreter and server paths.
 
-```json
-{
-  "mcp": {
-    "bounty-catalog": {
-      "type": "local",
-      "command": ["/ABS/REPO/.venv/bin/python", "/ABS/REPO/catalog_mcp.py"],
-      "enabled": true
-    }
-  }
-}
+```sh
+opencode mcp add bounty-catalog -- "/ABS/REPO/.venv/bin/python" "/ABS/REPO/catalog_mcp.py"
+opencode mcp list
 ```
 
-Restart or reload your OpenCode session and run `opencode mcp list`. [OpenCode MCP documentation](https://opencode.ai/docs/mcp-servers/)
+If your release has an interactive add command, select a local server and use the same executable and argument. [OpenCode MCP documentation](https://opencode.ai/docs/mcp-servers/)
 
 ### Agent Zero
 
@@ -103,7 +96,7 @@ If you use tool profiles, enable access only for the profile you use for policy 
 
 ### Other clients and custom agents
 
-Pentestcode, Decepticon, ARTEX, and Harmas have no validated client-specific recipe in this release. For a custom policy-review agent, use the [installation prompt](mcp-setup-prompt.md) to check whether the installed client supports spawning a local stdio MCP server. The generic contract is an executable path to the virtual environment's Python plus a single argument pointing to `catalog_mcp.py`.
+[Choose a client-specific prompt](../README.md#let-your-ai-agent-set-up-the-mcp) or [use the custom prompt](mcp-setup-prompt.md). For version-dependent clients, the prompt checks whether the installed build consumes external stdio servers. The command is the virtual environment’s Python executable and its argument is the absolute path to `catalog_mcp.py`.
 
 ## 3. Verify from your client
 

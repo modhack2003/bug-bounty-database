@@ -19,16 +19,15 @@ One dot per record. Explore the December 2026 snapshot, compare 36 policy filter
 
 ## Let your AI agent set up the MCP
 
-Paste this into the agent that runs on your MCP client’s machine.
+Choose the client you are using, copy its prompt, and paste it into that client. The prompt covers download, installation, registration, and a live catalog check.
 
-```text
-Install the Scopefold MCP in my current client from https://github.com/modhack2003/scopefold.
-Follow docs/mcp-setup-prompt.md in that checkout. Reuse an existing installation,
-preserve my other MCP settings, and verify the connection from this client by
-calling catalog_status. Tell me the snapshot date and record count it returns.
-```
+[Codex](docs/agent-prompts/codex.md) · [Claude Code](docs/agent-prompts/claude-code.md) · [Google Antigravity](docs/agent-prompts/antigravity.md)<br>
+[OpenCode](docs/agent-prompts/opencode.md) · [PentestCode](docs/agent-prompts/pentestcode.md) · [Agent Zero](docs/agent-prompts/agent-zero.md)<br>
+[Decepticon](docs/agent-prompts/decepticon.md) · [ARTEX](docs/agent-prompts/artex.md) · [Cline](docs/agent-prompts/cline.md)<br>
+[Harmas Agent](docs/agent-prompts/harmas.md) · [Hermes Agent](docs/agent-prompts/hermes.md) · [OpenClaw](docs/agent-prompts/openclaw.md)<br>
+[GitHub Copilot in VS Code](docs/agent-prompts/copilot-vscode.md) · [Cursor](docs/agent-prompts/cursor.md) · [Gemini CLI](docs/agent-prompts/gemini-cli.md)<br>
 
-[Full setup prompt](docs/mcp-setup-prompt.md) · [Manual setup by client](docs/mcp-setup.md)
+[Custom agent prompt](docs/mcp-setup-prompt.md) · [Manual setup](docs/mcp-setup.md)
 
 ## Run your first query
 
@@ -57,7 +56,7 @@ flowchart TD
 | --- | --- |
 | Read a complete record | `python3 catalog.py show independent:mozilla-client` |
 | Check snapshot coverage and provenance | `python3 catalog.py stats` · `python3 catalog.py sources` |
-| Connect an assistant | [Client setup](docs/mcp-setup.md) · [Copy the install prompt](docs/mcp-setup-prompt.md) · [Server design](docs/mcp-architecture.md) |
+| Connect an assistant | [Client setup](docs/mcp-setup.md) · [Choose an agent prompt](#let-your-ai-agent-set-up-the-mcp) · [Server design](docs/mcp-architecture.md) |
 | Open the database in a SQL editor | [Download SQLite](https://github.com/modhack2003/scopefold/raw/refs/heads/main/data/catalog.sqlite3.gz) and decompress it |
 
 <details>

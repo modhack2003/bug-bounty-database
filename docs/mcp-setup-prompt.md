@@ -1,4 +1,6 @@
-# Scopefold MCP self-setup prompt
+# Custom agent setup prompt
+
+For a named client, [choose its dedicated prompt](../README.md#let-your-ai-agent-set-up-the-mcp).
 
 Copy this block into the coding agent that can configure your MCP client. It works from a fresh checkout or an existing installation.
 
