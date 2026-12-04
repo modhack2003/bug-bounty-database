@@ -20,10 +20,10 @@ flowchart LR
 
 ## Runtime and data
 
-- The existing catalog is the source of truth. The MCP accepts the bundled compressed database or a local override chosen at process startup. It expands a gzip snapshot once into a private temporary directory, then uses read-only SQLite connections.
+- The MCP starts from the bundled database or a newer cached snapshot. It expands the active snapshot to a private temporary directory and opens read-only SQLite connections. A background updater verifies a newer published snapshot before activating it.
 - Policy lookup uses literal, case-insensitive equality. Ambiguity returns a message asking for the exact catalog ID. Each response contains a fixed set of fields for review. Source and program URLs are reference links.
 - Clients start the server directly over MCP stdio. The process accepts fixed catalog operations. The two opt-in Bugcrowd tools make HTTPS reads when called. The database stays read-only. The CLI continues to handle snapshot builds separately.
-- Snapshot changes take effect on server restart. Dates in results describe the stored snapshot and the source review. The program's published policy supplies the current terms.
+- The default server checks for updates on startup and on use after an hour has elapsed. Existing requests finish on the snapshot they opened. Use `--offline` to skip fetching, or `--database PATH` to pin a specific snapshot. The program's published policy supplies current terms.
 
 ## Verification
 

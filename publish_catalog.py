@@ -6,6 +6,7 @@ from datetime import datetime
 from email.utils import format_datetime
 import gzip
 from pathlib import Path
+import re
 from urllib.parse import urlencode
 from xml.etree import ElementTree as XML
 
@@ -36,6 +37,29 @@ def feed(events, output):
 
 def write_json(path, data):
     path.write_bytes(gzip.compress(compact(data).encode('utf-8'), mtime=0))
+
+
+def home_counts(destination, programs, snapshot_at):
+    page = destination / 'index.html'
+    if not page.is_file():
+        return
+    html = page.read_text(encoding='utf-8')
+    date = datetime.fromisoformat(snapshot_at.replace('Z', '+00:00')).date()
+    html = re.sub(r'<time datetime="[^"]+">[^<]+</time>',
+                  f'<time datetime="{date.isoformat()}">{date:%d %b %Y}</time>', html, count=1)
+    total = f'{len(programs):,}'
+    html = re.sub(r'<strong id="total">[^<]+</strong><span>of [^<]+ records</span>',
+                  f'<strong id="total">{total}</strong><span>of {total} records</span>', html)
+    html = re.sub(r'Explore [0-9,]+ public bug bounty', f'Explore {total} public bug bounty', html)
+    for source in ('HackerOne', 'Bugcrowd', 'Independent'):
+        group = [record for record in programs if record['platform'] == source.lower()]
+        policy = sum(record['selection'].get('evidence_level') == 'official_policy_available' for record in group)
+        scope = sum(record['scope'].get('summary_status') == 'summarized_from_structured_rows' for record in group)
+        pattern = (rf'(data-source="{source}" )data-all="\d+" data-policy="\d+" data-scope="\d+"'
+                   r'(>[^\n]+?<td>)[0-9,]+(</td></tr>)')
+        html = re.sub(pattern, lambda m: f'{m[1]}data-all="{len(group)}" data-policy="{policy}" '
+                      f'data-scope="{scope}"{m[2]}{len(group):,}{m[3]}', html)
+    page.write_text(html, encoding='utf-8')
 
 
 def publish(database, destination):
@@ -83,11 +107,14 @@ def publish(database, destination):
 
     write_json(data_dir / 'index.json.gz', {
         'snapshot_at': snapshot_at, 'previous_snapshot_at': snapshot.get('previous_snapshot_at'),
-        'coverage': source_coverage, 'filters': filter_options(), 'keys': list(filter_options()),
+        'coverage': source_coverage, 'refresh_sources': snapshot.get('refresh_sources', {}),
+        'filters': filter_options(), 'keys': list(filter_options()),
         'page_size': PAGE_SIZE, 'rows': items,
         'events': [{key: event[key] for key in ('id', 'program_id', 'name', 'at', 'kind')}
                    for event in events[:100]],
     })
+    if snapshot_at:
+        home_counts(destination, programs, snapshot_at)
     feed(events, destination / 'changes.xml')
     print(f'Published {len(items):,} records in {len(shards)} files and {len(events):,} recorded changes.')
 

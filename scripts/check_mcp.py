@@ -22,9 +22,9 @@ async def check(server_python: str, database=None) -> None:
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     server = Path(__file__).resolve().parents[1] / "catalog_mcp.py"
-    args = [str(server)]
-    if database is not None:
-        args += ["--database", str(database.resolve())]
+    args = [str(server), "--offline"]
+    database_path = database or server.parent / "data" / "catalog.sqlite3.gz"
+    args += ["--database", str(database_path.resolve())]
     with TemporaryDirectory() as working_directory:
         parameters = StdioServerParameters(command=server_python, args=args,
                                            cwd=working_directory)

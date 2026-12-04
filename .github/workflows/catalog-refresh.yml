@@ -1,0 +1,58 @@
+name: Refresh Scopefold catalog
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Refresh every source even if the last check was less than 48 hours ago
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+concurrency:
+  group: scopefold-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check snapshot refresh and recovery
+        run: python -m unittest scripts.test_snapshot_sync
+      - name: Build the snapshot, explorer and RSS feed
+        env:
+          FORCE_REFRESH: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE_REFRESH" = "true" ]; then
+            python refresh_catalog.py --destination _site --force
+          else
+            python refresh_catalog.py --destination _site
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages

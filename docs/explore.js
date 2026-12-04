@@ -435,7 +435,7 @@ function renderCoverage() {
   wrapper.className = "table-wrap";
   const table = append(wrapper, "table");
   const header = append(append(table, "thead"), "tr");
-  for (const title of ["Source", "Input rows", "Linked programs", "Skipped", "Unavailable", "Source date"]) {
+  for (const title of ["Source", "Input rows", "Linked programs", "Skipped", "Unavailable", "Source date", "Last directory refresh"]) {
     append(header, "th", title).scope = "col";
   }
   const body = append(table, "tbody");
@@ -445,7 +445,12 @@ function renderCoverage() {
     title.scope = "row";
     sourceLink(title, label(key), source.url);
     if (!title.textContent) title.textContent = label(key);
-    for (const value of [source.input_rows, source.linked_programs, source.skipped, source.unavailable, source.source_date]) {
+    const refresh = data.refresh_sources?.[key];
+    const checked = refresh?.last_success_at ?? "Unknown";
+    const freshness = !refresh ? "—" : (
+      refresh.status === "failed" ? `Failed · last success ${checked}` : checked);
+    for (const value of [refresh?.input_rows ?? source.input_rows, source.linked_programs, source.skipped,
+      source.unavailable, source.source_date, freshness]) {
       append(row, "td", format(value));
     }
   }

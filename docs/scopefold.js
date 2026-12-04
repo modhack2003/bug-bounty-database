@@ -18,11 +18,12 @@ let frame = 0;
 
 // The grid shows aggregate counts. Within a source the dots have no individual identity.
 const points = [];
+const lastRow = Math.max(1, Math.ceil(groups.reduce((total, group) => total + group.all, 0) / 60) - 1);
 for (const [group, counts] of groups.entries()) {
   for (let index = 0; index < counts.all; index++) {
     const position = points.length;
     const u = (position % 60) / 59 * 2 - 1;
-    const v = Math.floor(position / 60) / 64 * 2 - 1;
+    const v = Math.floor(position / 60) / lastRow * 2 - 1;
     const ridge = Math.sin(u * 5.4 + v * 1.65 + 0.45) * (0.68 + 0.32 * Math.cos(v * 1.8));
     points.push({ group, index, u, v, ridge });
   }

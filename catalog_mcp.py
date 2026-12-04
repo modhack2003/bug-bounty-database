@@ -19,7 +19,10 @@ from catalog import DEFAULT_DATABASE, count_matches, filter_options, open_catalo
 from catalog_review import project_section
 
 
-def create_server(database: Path) -> MCPServer:
+def create_server(database: Path, snapshots=None) -> MCPServer:
+    def connection():
+        return snapshots.connection() if snapshots is not None else open_catalog(database)
+
     server = MCPServer("bounty-catalog")
     read_only = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
                                 idempotentHint=True, openWorldHint=False)
@@ -41,7 +44,7 @@ def create_server(database: Path) -> MCPServer:
         engagement_id: Annotated[str, Field(min_length=36, max_length=36)],
     ) -> dict:
         """Review a researcher-named public Bugcrowd program by catalog ID and engagement UUID."""
-        with open_catalog(database) as conn:
+        with connection() as conn:
             row = conn.execute("""
                 SELECT record FROM program WHERE id = ? COLLATE NOCASE AND platform = 'bugcrowd'
             """, (program.strip(),)).fetchone()
@@ -55,13 +58,17 @@ def create_server(database: Path) -> MCPServer:
     @server.tool(annotations=read_only)
     def catalog_status() -> dict:
         """Read the date and aggregate coverage of the local catalog snapshot."""
-        with open_catalog(database) as conn:
+        with connection() as conn:
             rows = conn.execute("""
                 SELECT key, value FROM metadata
                 WHERE key IN ('schema_version', 'captured_at', 'updated_at',
-                              'program_count', 'upgrade_coverage', 'previous_snapshot_at', 'source_coverage')
+                              'program_count', 'upgrade_coverage', 'previous_snapshot_at',
+                              'source_coverage', 'refresh_sources')
             """)
-            return {row["key"]: json.loads(row["value"]) for row in rows}
+            result = {row["key"]: json.loads(row["value"]) for row in rows}
+            if snapshots is not None:
+                result["snapshot_sync"] = snapshots.status(result)
+            return result
 
     @server.tool(annotations=read_only)
     def catalog_filter_options() -> dict:
@@ -73,7 +80,7 @@ def create_server(database: Path) -> MCPServer:
         filters: Annotated[dict[str, StrictStr | StrictInt | StrictBool], Field(max_length=len(filter_options()))],
     ) -> dict:
         """Count matching records for planning. Returns a total without individual program records."""
-        with open_catalog(database) as conn:
+        with connection() as conn:
             try:
                 return {"total": count_matches(conn, filters)}
             except ValueError as error:
@@ -89,7 +96,7 @@ def create_server(database: Path) -> MCPServer:
         name_or_id = program.strip()
         if not name_or_id:
             return {"status": "missing_input", "message": "Provide an exact program name or catalog ID."}
-        with open_catalog(database) as conn:
+        with connection() as conn:
             rows = conn.execute("""
                 SELECT record FROM program
                 WHERE id = ? COLLATE NOCASE OR name = ? COLLATE NOCASE
@@ -145,19 +152,28 @@ def create_server(database: Path) -> MCPServer:
     return server
 
 
-def serve(database: Path) -> None:
-    with open_catalog(database) as conn:
+def serve(database: Path, snapshots=None) -> None:
+    connection = snapshots.connection() if snapshots is not None else open_catalog(database)
+    with connection as conn:
         conn.execute("SELECT id, name, record FROM program LIMIT 1").fetchone()
         conn.execute("SELECT key, value FROM metadata LIMIT 1").fetchone()
-    create_server(database).run(transport="stdio")
+    create_server(database, snapshots).run(transport="stdio")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database", type=Path, default=DEFAULT_DATABASE)
-    database = parser.parse_args().database
+    parser.add_argument("--database", type=Path)
+    parser.add_argument("--offline", action="store_true", help="Skip network checks and use the cached or bundled snapshot")
+    args = parser.parse_args()
+    database = args.database or DEFAULT_DATABASE
     try:
-        if database.suffix == ".gz":
+        if args.database is None:
+            from snapshot_sync import SnapshotManager
+            with TemporaryDirectory(prefix="scopefold-snapshot-") as work:
+                snapshots = SnapshotManager(database, Path(work), online=not args.offline)
+                snapshots.check_if_due()
+                serve(database, snapshots)
+        elif database.suffix == ".gz":
             with TemporaryDirectory(prefix="bounty-catalog-") as work:
                 unpacked = Path(work) / "catalog.sqlite3"
                 with gzip.open(database, "rb") as source, unpacked.open("wb") as copy:

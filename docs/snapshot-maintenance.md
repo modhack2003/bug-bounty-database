@@ -1,5 +1,25 @@
 # Refresh the catalog and change feed
 
+## Scheduled publishing
+
+[Refresh Scopefold catalog](https://github.com/modhack2003/scopefold/actions/workflows/catalog-refresh.yml) runs every six hours and fetches a source when its last successful check is at least 48 hours old. For an immediate check, select **Run workflow** and enable **force**. GitHub can delay schedules. The job builds the SQLite snapshot, explorer, and RSS from the same input and deploys them together to GitHub Pages. The GitHub Pages publishing branch is `main`. When selecting a custom publishing source in repository settings, choose **GitHub Actions**.
+
+| Source | What the refresh updates |
+| --- | --- |
+| HackerOne | Program names, listing state, and reward indicators from the public community directory feed |
+| Bugcrowd | Program names, listing state, and listed payout ranges from the public directory |
+| Independent | Disclose.io policy links, reported reward and safe-harbor metadata where applicable |
+
+A check records its own timestamp. Policy review dates retain their original meaning. Collectors carry forward existing records when rows are absent or a source check fails. Refreshes preserve owner-reviewed policy text and existing scope evidence. The public pipeline uses anonymous sources. The optional Bugcrowd token stays on the MCP host.
+
+## Client refresh and rollback
+
+The default MCP downloads `catalog-snapshot.json` from the Scopefold Pages site, validates the checksum, schema, row count, and SQLite integrity, then activates the database. The last verified compressed copy is cached outside the checkout and works across restarts. `catalog_status` shows the active snapshot, its age, and the last update check. Use `--offline` to skip network checks or `--database PATH` to use an explicitly selected file. An interrupted download leaves the active snapshot available.
+
+For local checks, run `python3 -m unittest scripts.test_snapshot_sync`. To preview a deployment without collecting data, run `python3 refresh_catalog.py --destination _site --stage-only` and serve `_site` over HTTP.
+
+## Manual snapshot build
+
 Build a new snapshot from normalized program JSON, pointing to the previously published SQLite file. The UTC offset in the new capture or update timestamp must be present. The timestamp must be later than the previous snapshot's.
 
 ```sh

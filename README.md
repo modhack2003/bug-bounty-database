@@ -40,6 +40,10 @@ Use the same Scopefold MCP to check a public Bugcrowd engagement against the cat
 
 [Copy the agent setup prompt](docs/agent-prompts/bugcrowd.md) · [Bugcrowd setup guide](docs/bugcrowd.md)
 
+## Catalog updates
+
+Scopefold checks public directory sources every 48 hours. A running MCP checks for a new snapshot in the background and keeps serving its local copy while downloading. Open [source coverage](https://modhack2003.github.io/scopefold/explore.html#report) to see the last successful check by source. [Refresh and recovery guide](docs/snapshot-maintenance.md)
+
 ## Run your first query
 
 ```sh
