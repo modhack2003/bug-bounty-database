@@ -1,1 +1,2 @@
 mcp==2.3.0
+keyring>=25,<26; sys_platform == "win32"

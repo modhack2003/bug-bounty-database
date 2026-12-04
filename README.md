@@ -34,6 +34,12 @@ Choose the client you are using, copy its prompt, and paste it into that client.
 
 [Custom agent prompt](docs/mcp-setup-prompt.md) · [Manual setup](docs/mcp-setup.md)
 
+## Connect a Bugcrowd token
+
+Use the same Scopefold MCP to check a public Bugcrowd engagement against the catalog snapshot. Copy the setup prompt into your coding agent to install, register, and verify the connection. Enter the token once in your own terminal using the hidden setup prompt.
+
+[Copy the agent setup prompt](docs/agent-prompts/bugcrowd.md) · [Bugcrowd setup guide](docs/bugcrowd.md)
+
 ## Run your first query
 
 ```sh

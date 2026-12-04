@@ -327,6 +327,9 @@ def main():
     importer.add_argument('--previous', type=Path, help='Earlier SQLite snapshot for history and identity continuity')
     doctor = commands.add_parser('doctor', help='Check the local catalog and the MCP stdio connection')
     doctor.add_argument('--catalog-only', action='store_true', help='Check SQLite and a sample query')
+    doctor.add_argument('--bugcrowd', action='store_true', help='Also verify the optional Bugcrowd connection')
+    bugcrowd = commands.add_parser('bugcrowd', help='Manage the optional Bugcrowd connection')
+    bugcrowd.add_argument('action', choices=('setup', 'check', 'forget'))
     commands.add_parser('stats', help='Show snapshot dates, counts and coverage')
     commands.add_parser('sources', help='Show source URLs and provenance')
     commands.add_parser('filters', help='Show the available catalog filters')
@@ -348,9 +351,24 @@ def main():
         if args.command == 'build':
             build(args.source, args.database, args.previous, args.evidence)
             return
+        if args.command == 'bugcrowd':
+            from bugcrowd_api import ENV, forget_token, setup, verify_connection
+            if args.action == 'setup':
+                setup()
+            elif args.action == 'check':
+                verify_connection()
+                print('Bugcrowd connection verified.')
+            else:
+                forget_token()
+                print(f'Saved Bugcrowd token removed. Clear {ENV} if you supplied it separately.')
+            return
         if args.command == 'doctor':
             from scripts.check_mcp import doctor
             doctor(args.database, args.catalog_only)
+            if args.bugcrowd:
+                from bugcrowd_api import verify_connection
+                verify_connection()
+                print('Bugcrowd connection verified.')
             return
         with open_catalog(args.database) as conn:
             if args.command == 'search':

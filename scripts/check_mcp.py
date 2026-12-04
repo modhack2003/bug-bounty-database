@@ -34,9 +34,14 @@ async def check(server_python: str, database=None) -> None:
                 tools = {tool.name: tool for tool in (await session.list_tools()).tools}
                 assert set(tools) == {
                     "catalog_status", "catalog_filter_options", "catalog_count", "review_program_policy",
+                    "bugcrowd_connection_status", "bugcrowd_review_engagement",
                 }
                 assert all(tool.annotations.model_dump(by_alias=True)["readOnlyHint"]
                            for tool in tools.values())
+                assert {tool.name for tool in tools.values()
+                        if tool.annotations.model_dump(by_alias=True)["openWorldHint"]} == {
+                            "bugcrowd_connection_status", "bugcrowd_review_engagement",
+                        }
 
                 status = payload(await session.call_tool("catalog_status"))
                 assert isinstance(status["program_count"], int) and status["program_count"] > 0

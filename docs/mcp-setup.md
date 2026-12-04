@@ -113,3 +113,7 @@ For a specific topic, call `review_program_policy` with `section` set to `policy
 If discovery fails, rerun `scripts/check_mcp.py` with the same interpreter configured in your client. Check that the interpreter and script paths are absolute and visible to the process starting the MCP. Running the server directly waits on stdin for protocol messages.
 
 To use another local snapshot, append `--database` and the absolute path to a compatible SQLite file or compressed snapshot to the argument list. Restart the server after replacing the snapshot.
+
+## Connect Bugcrowd
+
+[Copy the Bugcrowd setup prompt](agent-prompts/bugcrowd.md) into your agent. If Scopefold is already registered, the [token wizard](bugcrowd.md) activates the connection for that same registration.

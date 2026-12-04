@@ -1,6 +1,6 @@
 # Catalog MCP architecture
 
-The MCP runs on the same machine as the MCP host and reads the existing SQLite snapshot. It gives a researcher the provenance and policy notes for a program they already have in mind. It also reports aggregate snapshot coverage.
+The MCP runs on the same machine as the MCP host and reads the existing SQLite snapshot. It gives a researcher the provenance and policy notes for a program they already have in mind. It also reports aggregate snapshot coverage. The optional Bugcrowd tools read live data for an explicitly named public engagement.
 
 ```mermaid
 flowchart LR
@@ -15,14 +15,20 @@ flowchart LR
 | `catalog_filter_options` | None | Filter keys, types, and descriptions |
 | `catalog_count` | Catalog filters | One aggregate total |
 | `review_program_policy` | Exact program name or catalog ID, optional section and offset | One named program's recorded policy, disclosure terms, or test-account guidance, with source references |
+| `bugcrowd_connection_status` | None | Optional Hacker API connection status |
+| `bugcrowd_review_engagement` | Exact public catalog ID and Bugcrowd engagement UUID | Live status, safe harbor and scope counts beside stored catalog evidence |
 
 ## Runtime and data
 
 - The existing catalog is the source of truth. The MCP accepts the bundled compressed database or a local override chosen at process startup. It expands a gzip snapshot once into a private temporary directory, then uses read-only SQLite connections.
 - Policy lookup uses literal, case-insensitive equality. Ambiguity returns a message asking for the exact catalog ID. Each response contains a fixed set of fields for review. Source and program URLs are reference links.
-- Clients start the server directly over MCP stdio. The process accepts fixed catalog operations and has no network listener, target-discovery interface, arbitrary SQL interface, or write path to the source database. The CLI continues to handle snapshot builds separately.
+- Clients start the server directly over MCP stdio. The process accepts fixed catalog operations. The two opt-in Bugcrowd tools make HTTPS reads when called. The database stays read-only. The CLI continues to handle snapshot builds separately.
 - Snapshot changes take effect on server restart. Dates in results describe the stored snapshot and the source review. The program's published policy supplies the current terms.
 
 ## Verification
 
 A local protocol smoke test starts the server from a different working directory, calls the catalog tools, and checks missing and literal-only lookups. Release checks run against the bundled catalog.
+
+## Optional Bugcrowd reads
+
+The setup wizard stores the token per local user. Existing clients keep their stdio registration. The connection check makes a one-row permission probe and discards the payload. For a named record, the server verifies the canonical public brief anonymously, then matches the supplied UUID and engagement code through the Hacker API. It returns selected metadata and counts alongside the snapshot. The token goes only to the official Hacker API. See the [setup guide](bugcrowd.md).

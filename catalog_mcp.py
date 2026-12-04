@@ -14,6 +14,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field, StrictBool, StrictInt, StrictStr
 
+from bugcrowd_api import BugcrowdError, review_engagement, verify_connection
 from catalog import DEFAULT_DATABASE, count_matches, filter_options, open_catalog
 from catalog_review import project_section
 
@@ -22,6 +23,34 @@ def create_server(database: Path) -> MCPServer:
     server = MCPServer("bounty-catalog")
     read_only = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
                                 idempotentHint=True, openWorldHint=False)
+
+    live_read = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
+                                idempotentHint=True, openWorldHint=True)
+
+    @server.tool(annotations=live_read)
+    def bugcrowd_connection_status() -> dict:
+        """Check the optional Bugcrowd connection. Returns connection status only."""
+        try:
+            return verify_connection()
+        except BugcrowdError as error:
+            return {"status": error.code, "message": str(error)}
+
+    @server.tool(annotations=live_read)
+    def bugcrowd_review_engagement(
+        program: Annotated[str, Field(min_length=1, max_length=200)],
+        engagement_id: Annotated[str, Field(min_length=36, max_length=36)],
+    ) -> dict:
+        """Review a researcher-named public Bugcrowd program by catalog ID and engagement UUID."""
+        with open_catalog(database) as conn:
+            row = conn.execute("""
+                SELECT record FROM program WHERE id = ? COLLATE NOCASE AND platform = 'bugcrowd'
+            """, (program.strip(),)).fetchone()
+        if row is None:
+            return {"status": "not_found", "message": "Provide an exact Bugcrowd catalog ID."}
+        try:
+            return review_engagement(json.loads(row["record"]), engagement_id)
+        except BugcrowdError as error:
+            return {"status": error.code, "message": str(error)}
 
     @server.tool(annotations=read_only)
     def catalog_status() -> dict:
