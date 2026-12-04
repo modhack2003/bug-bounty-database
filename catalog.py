@@ -12,6 +12,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import NamedTuple
 
+from catalog_review import (apply_evidence, compare_snapshots, coverage, domain_counts, metadata,
+                            records as read_records, snapshot_order)
+
 DEFAULT_DATABASE = Path(__file__).resolve().parent / 'data' / 'catalog.sqlite3.gz'
 SCHEMA = """
 CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -54,6 +57,7 @@ FACETS = {
 }
 TAGS = {
     'scope': ('scope', 'categories'),
+    'technology': ('published', 'technologies'),
     'policy_rule': ('policy', 'rule_signals'),
     'policy_topic': ('policy', 'topics_to_review'),
     'language': ('policy', 'languages'),
@@ -79,6 +83,16 @@ def date_field(path):
 FILTERS = {
     **{key: Filter(f'p.{column}', '=', 'text', f'Match the catalog {key.replace("_", " ")}')
        for key, column in FACETS.items()},
+    'listed_after': Filter("CASE WHEN json_extract(p.record, '$.history.initial_baseline') = 0 "
+                           f"THEN {date_field('history.first_seen')} END", '>=', 'date',
+                           'First observed after the initial baseline, on or after this date'),
+    'launch_after': Filter(date_field('published.launch_date'), '>=', 'date', 'Owner-reported launch date'),
+    'min_domains': Filter(record_field('scope.unique_domains'), '>=', 'integer', 'Minimum explicit in-scope hostnames'),
+    'max_domains': Filter(record_field('scope.unique_domains'), '<=', 'integer', 'Maximum explicit in-scope hostnames'),
+    'min_wildcards': Filter(record_field('scope.wildcard_entries'), '>=', 'integer', 'Minimum explicit wildcard entries'),
+    'max_wildcards': Filter(record_field('scope.wildcard_entries'), '<=', 'integer', 'Maximum explicit wildcard entries'),
+    'max_participants': Filter(record_field('published.participation.count'), '<=', 'integer', 'Maximum published participant count in the selected period'),
+    'participation_period': Filter(record_field('published.participation.period'), '=', 'text', 'Published measurement period'),
     'industry': Filter(record_field('industry'), '=', 'text', 'Published industry label'),
     'disclosure': Filter(record_field('policy.disclosure'), '=', 'text', 'Disclosure policy label'),
     'reporting_channel': Filter(record_field('reporting.channel'), '=', 'text', 'Reporting channel label'),
@@ -150,15 +164,39 @@ def compact(value):
 
 def field(record, path):
     for part in path:
-        record = record.get(part, {})
+        record = (record or {}).get(part)
     return record
 
 
-def build(source, output):
+def build(source, output, previous=None, evidence=None):
     catalog = json.loads(source.read_text(encoding='utf-8'))
     records = catalog.pop('programs')
     if len(records) != catalog['program_count']:
         raise ValueError('Program count does not match the input records.')
+    if evidence is not None:
+        apply_evidence(records, json.loads(evidence.read_text(encoding='utf-8')))
+    when = catalog.get('updated_at') or catalog.get('captured_at')
+    old_records = []
+    previous_at = None
+    history = []
+    if previous is not None:
+        with open_catalog(previous) as conn:
+            old_metadata = metadata(conn)
+            old_records = list(read_records(conn))
+        previous_at = old_metadata.get('updated_at') or old_metadata.get('captured_at')
+        if not when or not previous_at:
+            raise ValueError('Both snapshots need a capture timestamp.')
+        snapshot_order(when, previous_at)
+        history = old_metadata.get('change_history', [])
+    events = compare_snapshots(records, old_records, when, previous_at)
+    catalog['change_history'] = events + history
+    catalog['previous_snapshot_at'] = previous_at
+    catalog['source_coverage'] = coverage(records, catalog.get('sources', {}))
+    for record in records:
+        scope = record['scope']
+        scope['unique_domains'], scope['wildcard_entries'] = domain_counts(scope)
+        if not record.get('published', {}).get('participation', {}).get('period'):
+            record.get('published', {}).pop('participation', None)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as work:
         database = Path(work) / 'catalog.sqlite3'
@@ -227,6 +265,8 @@ def filter_query(filters):
             params.extend((key, value.upper() if key == 'publisher_country' else value))
         else:
             raise ValueError(f'Unknown catalog filter {key!r}')
+    if 'max_participants' in filters and 'participation_period' not in filters:
+        raise ValueError('A max_participants filter requires participation_period.')
     if {'min_bounty', 'max_bounty'} & filters.keys() and 'reward_currency' not in filters:
         conditions.append('p.reward_currency = ?')
         params.append('USD')
@@ -283,6 +323,10 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     importer = commands.add_parser('build', help='Import an existing program JSON snapshot')
     importer.add_argument('source', type=Path)
+    importer.add_argument('--evidence', type=Path, help='Optional reviewed evidence keyed by program ID')
+    importer.add_argument('--previous', type=Path, help='Earlier SQLite snapshot for history and identity continuity')
+    doctor = commands.add_parser('doctor', help='Check the local catalog and the MCP stdio connection')
+    doctor.add_argument('--catalog-only', action='store_true', help='Check SQLite and a sample query')
     commands.add_parser('stats', help='Show snapshot dates, counts and coverage')
     commands.add_parser('sources', help='Show source URLs and provenance')
     commands.add_parser('filters', help='Show the available catalog filters')
@@ -302,7 +346,11 @@ def main():
             print(json.dumps(filter_options(), ensure_ascii=False, indent=2))
             return
         if args.command == 'build':
-            build(args.source, args.database)
+            build(args.source, args.database, args.previous, args.evidence)
+            return
+        if args.command == 'doctor':
+            from scripts.check_mcp import doctor
+            doctor(args.database, args.catalog_only)
             return
         with open_catalog(args.database) as conn:
             if args.command == 'search':
@@ -319,7 +367,8 @@ def main():
                     row['key']: json.loads(row['value'])
                     for row in conn.execute(
                         """SELECT key, value FROM metadata WHERE key IN
-                           ('schema_version', 'captured_at', 'updated_at', 'program_count', 'upgrade_coverage', 'facet_counts')"""
+                           ('schema_version', 'captured_at', 'updated_at', 'program_count', 'upgrade_coverage', 'facet_counts',
+                            'previous_snapshot_at', 'source_coverage')"""
                     )
                 }
         print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -1,0 +1,14 @@
+{
+  "independent:mozilla-client": {
+    "policy": {
+      "sections": [
+        {
+          "title": "Eligible Mozilla client builds",
+          "text": "Mozilla lists development and released builds of Firefox, Firefox for Android, and Firefox for iOS. Its examples include Nightly, Beta, and final release builds.",
+          "url": "https://www.mozilla.org/en-US/security/client-bug-bounty/",
+          "checked_at": "2026-12-04"
+        }
+      ]
+    }
+  }
+}

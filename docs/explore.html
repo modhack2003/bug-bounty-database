@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172c29">
+  <meta name="description" content="Browse public Scopefold records, compare recorded policies and follow snapshot changes.">
+  <title>Browse programs · Scopefold</title>
+  <link rel="stylesheet" href="scopefold.css">
+  <link rel="stylesheet" href="explore.css">
+  <link rel="alternate" type="application/rss+xml" title="Scopefold catalog changes" href="changes.xml">
+  <script src="explore.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="./">Scopefold</a>
+    <a href="https://github.com/modhack2003/scopefold">GitHub repository</a>
+  </header>
+  <main class="explorer">
+    <div class="dateline"><span>Public bug bounty catalog</span><time id="snapshot"></time></div>
+    <h1>Browse programs<span>.</span></h1>
+    <nav aria-label="Catalog sections" class="section-links">
+      <a href="./">Coverage visualization</a>
+      <a href="#report">Source report</a>
+      <a href="#changes">Change feed</a>
+    </nav>
+    <noscript><p>Enable JavaScript to browse, or use the <a href="https://github.com/modhack2003/scopefold#run-your-first-query">offline CLI</a>.</p></noscript>
+    <div class="controls">
+      <form id="query">
+        <label for="name">Program name</label>
+        <input type="search" id="name" name="q" placeholder="Search by name or catalog ID">
+        <label for="platform">Platform</label>
+        <select id="platform" name="platform">
+          <option value="">All platforms</option>
+          <option value="hackerone">HackerOne</option>
+          <option value="bugcrowd">Bugcrowd</option>
+          <option value="independent">Independent</option>
+        </select>
+        <button type="submit">Apply</button>
+        <details id="more">
+          <summary>More filters</summary>
+          <p>All conditions must match. Unknown values stay out of filtered results.</p>
+          <div id="filters" class="filter-grid"></div>
+        </details>
+        <button type="reset" class="secondary">Clear filters</button>
+      </form>
+    </div>
+    <section id="profile" aria-labelledby="profile-title" hidden>
+      <h2 id="profile-title"></h2>
+      <div id="detail"></div>
+    </section>
+    <section aria-label="Program results">
+      <div class="row">
+        <p id="result-status" role="status">Loading catalog…</p>
+        <button id="watch-toggle" type="button" aria-pressed="false" class="secondary">Watchlist only</button>
+        <button id="compare" type="button" disabled>Compare selected</button>
+      </div>
+      <div id="results"></div>
+      <div class="row">
+        <button id="previous" class="secondary" disabled>Previous</button>
+        <button id="next" class="secondary" disabled>Next</button>
+      </div>
+      <p id="notice" role="status"></p>
+    </section>
+    <section id="comparison" aria-labelledby="comparison-title" hidden>
+      <h2 id="comparison-title">Compare programs</h2>
+      <div id="compare-content"></div>
+    </section>
+    <section id="report">
+      <h2>Source report</h2>
+      <p>Linked programs can share sources. The input totals reflect each source’s own unit. A dash marks a count the collector did not report.</p>
+      <div id="coverage"></div>
+    </section>
+    <section id="changes">
+      <h2>Change feed</h2>
+      <p><a href="changes.xml">Subscribe via RSS</a></p>
+      <div id="events"></div>
+    </section>
+  </main>
+  <footer><a href="https://github.com/modhack2003/scopefold/blob/main/docs/catalog-filters.md">Catalog filter reference</a></footer>
+</body>
+</html>

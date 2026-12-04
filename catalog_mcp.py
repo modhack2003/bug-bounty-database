@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
-from typing import Annotated
+from typing import Annotated, Literal
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -15,6 +15,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field, StrictBool, StrictInt, StrictStr
 
 from catalog import DEFAULT_DATABASE, count_matches, filter_options, open_catalog
+from catalog_review import project_section
 
 
 def create_server(database: Path) -> MCPServer:
@@ -29,7 +30,7 @@ def create_server(database: Path) -> MCPServer:
             rows = conn.execute("""
                 SELECT key, value FROM metadata
                 WHERE key IN ('schema_version', 'captured_at', 'updated_at',
-                              'program_count', 'upgrade_coverage')
+                              'program_count', 'upgrade_coverage', 'previous_snapshot_at', 'source_coverage')
             """)
             return {row["key"]: json.loads(row["value"]) for row in rows}
 
@@ -40,7 +41,7 @@ def create_server(database: Path) -> MCPServer:
 
     @server.tool(annotations=read_only)
     def catalog_count(
-        filters: Annotated[dict[str, StrictStr | StrictInt | StrictBool], Field(max_length=40)],
+        filters: Annotated[dict[str, StrictStr | StrictInt | StrictBool], Field(max_length=len(filter_options()))],
     ) -> dict:
         """Count matching records for planning. Returns a total without individual program records."""
         with open_catalog(database) as conn:
@@ -52,8 +53,10 @@ def create_server(database: Path) -> MCPServer:
     @server.tool(annotations=read_only)
     def review_program_policy(
         program: Annotated[str, Field(min_length=1, max_length=200)],
+        section: Literal['policy', 'disclosure', 'test_accounts'] | None = None,
+        offset: Annotated[int, Field(ge=0)] = 0,
     ) -> dict:
-        """Review the policy for one program the researcher names by exact name or catalog ID."""
+        """Review a named program, optionally requesting one policy section at a time."""
         name_or_id = program.strip()
         if not name_or_id:
             return {"status": "missing_input", "message": "Provide an exact program name or catalog ID."}
@@ -61,11 +64,14 @@ def create_server(database: Path) -> MCPServer:
             rows = conn.execute("""
                 SELECT record FROM program
                 WHERE id = ? COLLATE NOCASE OR name = ? COLLATE NOCASE
+                    OR EXISTS (SELECT 1 FROM json_each(program.record, '$.history.aliases')
+                               WHERE value = ? COLLATE NOCASE)
+                ORDER BY id = ? COLLATE NOCASE DESC
                 LIMIT 2
-            """, (name_or_id, name_or_id)).fetchall()
+            """, (name_or_id, name_or_id, name_or_id, name_or_id)).fetchall()
             if not rows:
                 return {"status": "not_found"}
-            if len(rows) > 1:
+            if len(rows) > 1 and json.loads(rows[0]["record"])["id"].lower() != name_or_id.lower():
                 return {"status": "ambiguous", "message": "Provide the exact catalog ID."}
 
             record = json.loads(rows[0]["record"])
@@ -79,6 +85,18 @@ def create_server(database: Path) -> MCPServer:
                 entry = source_index[key]
                 sources[key] = {field: entry[field] for field in ("url", "type", "source_updated_at")
                                 if field in entry}
+
+        if section is not None:
+            details = project_section(record, 'test_accounts' if section == 'test_accounts' else 'policy')
+            if section == 'disclosure':
+                details = {key: details.get(key) for key in ('url', 'review', 'disclosure', 'safe_harbor')}
+            if section == 'policy':
+                entries = details.pop('sections', [])
+                details['section_count'] = len(entries)
+                details['excerpt'] = entries[offset] if offset < len(entries) else None
+                details['next_offset'] = offset + 1 if offset + 1 < len(entries) else None
+            return {'status': 'found', 'program_id': record['id'], 'section': section,
+                    'details': details, 'sources': sources}
 
         return {
             "status": "found",

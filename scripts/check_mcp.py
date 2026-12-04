@@ -7,12 +7,9 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-from mcp.types import CallToolResult
 
 
-def payload(result: CallToolResult):
+def payload(result):
     data = result.model_dump(by_alias=True)
     if data["isError"]:
         raise RuntimeError(f"MCP tool call failed: {result.content}")
@@ -21,10 +18,15 @@ def payload(result: CallToolResult):
     return json.loads(result.content[0].text)
 
 
-async def check(server_python: str) -> None:
+async def check(server_python: str, database=None) -> None:
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
     server = Path(__file__).resolve().parents[1] / "catalog_mcp.py"
+    args = [str(server)]
+    if database is not None:
+        args += ["--database", str(database.resolve())]
     with TemporaryDirectory() as working_directory:
-        parameters = StdioServerParameters(command=server_python, args=[str(server)],
+        parameters = StdioServerParameters(command=server_python, args=args,
                                            cwd=working_directory)
         async with stdio_client(parameters) as (reader, writer):
             async with ClientSession(reader, writer) as session:
@@ -39,6 +41,12 @@ async def check(server_python: str) -> None:
                 status = payload(await session.call_tool("catalog_status"))
                 assert isinstance(status["program_count"], int) and status["program_count"] > 0
                 assert status["captured_at"]
+
+                if database is not None:
+                    total = payload(await session.call_tool("catalog_count", {"filters": {}}))
+                    assert total["total"] == status["program_count"], "MCP and database counts differ."
+                    print(f"MCP stdio check passed. Snapshot contains {total['total']:,} records.")
+                    return
 
                 options = payload(await session.call_tool("catalog_filter_options"))
                 assert len(options["filters"]) >= 35
@@ -59,6 +67,12 @@ async def check(server_python: str) -> None:
                 assert policy["sources"]
                 assert "scope" not in policy and "test_accounts" not in policy
 
+                account = payload(await session.call_tool("review_program_policy", {
+                    "program": "independent:mozilla-client", "section": "test_accounts",
+                }))
+                assert account["details"]["mode"] == "unknown"
+                assert account["details"]["url"].startswith("https://www.mozilla.org/")
+
                 for text in ("  mozilla client security bug bounty  ", "%", "' OR 1=1 --"):
                     result = payload(await session.call_tool("review_program_policy", {"program": text}))
                     assert result["status"] == ("found" if text.startswith(" ") else "not_found")
@@ -66,6 +80,31 @@ async def check(server_python: str) -> None:
                 assert invalid.model_dump(by_alias=True)["isError"]
 
     print(f"MCP stdio checks passed. Snapshot contains {status['program_count']:,} records.")
+
+
+def doctor(database, catalog_only=False):
+    from catalog import count_matches, open_catalog
+
+    if sys.version_info < (3, 9):
+        raise ValueError("Use Python 3.9 or newer for the catalog.")
+    print(f"Python {sys.version.split()[0]} · {sys.executable}")
+    with open_catalog(database) as conn:
+        if conn.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+            raise ValueError("SQLite integrity check failed. Replace the local snapshot.")
+        total = count_matches(conn, {})
+        conn.execute("SELECT json_extract(record, '$.id') FROM program LIMIT 1").fetchone()
+    print(f"SQLite integrity and sample query passed · {total:,} records")
+    if catalog_only:
+        return
+    if sys.version_info < (3, 11):
+        raise ValueError("Use Python 3.11 or newer for MCP.")
+    try:
+        asyncio.run(asyncio.wait_for(check(sys.executable, database), timeout=20))
+    except ImportError as error:
+        raise ValueError(f"Install MCP with {sys.executable} -m pip install -r requirements-mcp.txt") from error
+    except Exception as error:
+        raise ValueError(f"MCP stdio check failed for {database}. Check the configured interpreter "
+                         f"and server paths. {error!r}") from error
 
 
 if __name__ == "__main__":

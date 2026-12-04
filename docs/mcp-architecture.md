@@ -14,7 +14,7 @@ flowchart LR
 | `catalog_status` | None | Snapshot timestamp, schema version, record count, and coverage by source |
 | `catalog_filter_options` | None | Filter keys, types, and descriptions |
 | `catalog_count` | Catalog filters | One aggregate total |
-| `review_program_policy` | Exact program name or catalog ID | One program's policy link, evidence and review date, disclosure and safe-harbor notes, and source references |
+| `review_program_policy` | Exact program name or catalog ID, optional section and offset | One named program's recorded policy, disclosure terms, or test-account guidance, with source references |
 
 ## Runtime and data
 

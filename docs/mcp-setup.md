@@ -102,9 +102,13 @@ If you use tool profiles, enable access only for the profile you use for policy 
 
 For aggregate counts by policy and scope criteria, use `catalog_filter_options` and `catalog_count`. [Catalog filter reference](catalog-filters.md)
 
+Run `python3 catalog.py doctor --catalog-only` to verify the snapshot. Use the MCP virtual environment's interpreter for `catalog.py doctor` to verify SQLite and a real stdio handshake together.
+
 Ask the client to call `catalog_status` and show its snapshot date and record count. Then try:
 
 > Use `review_program_policy` for `independent:mozilla-client`. Show the official policy link, evidence level, and review date.
+
+For a specific topic, call `review_program_policy` with `section` set to `policy`, `disclosure`, or `test_accounts`. For `policy`, follow `next_offset` to read additional captured excerpts when available.
 
 If discovery fails, rerun `scripts/check_mcp.py` with the same interpreter configured in your client. Check that the interpreter and script paths are absolute and visible to the process starting the MCP. Running the server directly waits on stdin for protocol messages.
 

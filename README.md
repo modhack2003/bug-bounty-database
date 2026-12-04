@@ -9,13 +9,18 @@
   </a>
 </h1>
 
-One dot per record. Explore the December 2026 snapshot, compare 36 policy filters, or take the SQLite catalog offline.
+One dot per record. Browse published policies, compare programs, or take the SQLite catalog offline.
 
 <p>
   <a href="https://modhack2003.github.io/scopefold/"><img src="assets/link-explore.svg" alt="Explore coverage in WebGL" width="198"></a>
-  <a href="docs/catalog-filters.md"><img src="assets/link-filters.svg" alt="Read the 36-filter reference" width="157"></a>
+  <a href="docs/catalog-filters.md"><img src="assets/link-filters.svg" alt="Read the catalog filter reference" width="157"></a>
   <a href="docs/mcp-setup.md"><img src="assets/link-mcp.svg" alt="Set up your MCP client" width="151"></a>
 </p>
+
+| [Browse programs](https://modhack2003.github.io/scopefold/explore.html) | [Source coverage](https://modhack2003.github.io/scopefold/explore.html#report) | [Change feed](https://modhack2003.github.io/scopefold/changes.xml) |
+| --- | --- | --- |
+
+Open a program to review its policy, scope evidence and account instructions. Select up to three to compare or export a shortlist. Your watchlist stays in your browser.
 
 ## Let your AI agent set up the MCP
 
@@ -98,8 +103,11 @@ Search results include `total`, `programs`, and `next_offset`. Pass the returned
 <summary><strong>Build from a newer JSON snapshot</strong></summary>
 
 ```sh
-python3 catalog.py --database updated.sqlite3.gz build Public_Bug_Bounty_Database.json
+python3 catalog.py --database updated.sqlite3.gz build New_Snapshot.json --previous data/catalog.sqlite3.gz
 python3 catalog.py --database updated.sqlite3.gz stats
+python3 publish_catalog.py --database updated.sqlite3.gz
 ```
 
 </details>
+
+[Snapshot maintenance and evidence format](docs/snapshot-maintenance.md)

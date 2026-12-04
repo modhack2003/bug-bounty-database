@@ -1,0 +1,42 @@
+.explorer { max-width: 74rem; }
+.explorer h1 { font-size: clamp(3rem, 10vw, 7rem); }
+.explorer h2 { margin-top: 0; }
+.explorer section { margin-block: 2rem; scroll-margin: 1rem; }
+.explorer form { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-block: 1rem; }
+.explorer form details { width: 100%; }
+.explorer summary { cursor: pointer; font-weight: 650; }
+.explorer a { overflow-wrap: anywhere; }
+.explorer input:not([type="checkbox"]), .explorer select, .explorer button {
+  color: #f6efdc;
+  background: #213b35;
+  border: 1px solid #718981;
+  border-radius: .35rem;
+  padding: .55rem .7rem;
+  font: inherit;
+  max-width: 100%;
+}
+.explorer input::placeholder { color: #c6d1cb; }
+.explorer button { cursor: pointer; }
+.explorer button:not(.secondary) { background: #ff9b77; color: #172c29; border-color: #ff9b77; }
+.explorer button:disabled { opacity: .52; cursor: default; }
+.explorer button[aria-pressed="true"] { border-color: #ff9b77; }
+.explorer :focus-visible { outline: 2px solid #ffa27f; outline-offset: 3px; }
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .8rem; margin-block: .8rem; }
+.filter-grid label { display: grid; align-content: start; gap: .3rem; }
+.section-links, .row { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.2rem; }
+.result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .6rem; border-block-start: 1px solid #71898188; padding: .6rem 0; }
+.result p { margin: .24rem 0; }
+.result label { display: inline-flex; gap: .35rem; align-items: center; }
+#profile, #comparison { padding: 1rem; border: 1px solid #71898188; border-radius: .4rem; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: 1.1rem; }
+.detail-grid > div { min-width: 0; }
+.detail-grid h3 { border-bottom: 1px solid #71898188; padding-bottom: .4rem; }
+.explorer dl { margin: 0; overflow-wrap: anywhere; }
+.explorer dt { font-weight: 650; margin-top: .55rem; }
+.explorer dd { margin-inline-start: 0; }
+.table-wrap { overflow-x: auto; }
+.explorer table { table-layout: auto; width: 100%; min-width: 36rem; }
+.explorer td, .explorer th { text-align: left; padding: .5rem; vertical-align: top; }
+.explorer tr.diff td { background: #39524b; }
+.explorer pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 44rem) { .result { grid-template-columns: 1fr; } .explorer form > label { width: 100%; } }
